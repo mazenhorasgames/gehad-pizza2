@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" role="img" aria-label="شعار بيتزا جهاد">
+  <circle cx="60" cy="60" r="56" fill="#FDB813" stroke="#111111" stroke-width="5"/>
+  <circle cx="60" cy="60" r="46" fill="#FFF9EC" stroke="#E89B3C" stroke-width="3"/>
+  <!-- Pizza slice emblem -->
+  <path d="M60 20 L92 78 Q60 90 28 78 Z" fill="#FDB813" stroke="#111111" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M27 74 Q60 88 93 74 L95 81 Q60 96 25 81 Z" fill="#E89B3C" stroke="#111111" stroke-width="3.5" stroke-linejoin="round"/>
+  <circle cx="54" cy="50" r="5.5" fill="#E1251B" stroke="#111111" stroke-width="2"/>
+  <circle cx="69" cy="62" r="5.5" fill="#E1251B" stroke="#111111" stroke-width="2"/>
+  <circle cx="48" cy="67" r="4.5" fill="#E1251B" stroke="#111111" stroke-width="2"/>
+  <!-- Ribbon banner -->
+  <path d="M12 84 L108 84 L102 103 L18 103 Z" fill="#E1251B" stroke="#111111" stroke-width="3.5" stroke-linejoin="round"/>
+  <text x="60" y="98" text-anchor="middle" fill="#FFF9EC" font-family="Cairo, Tajawal, sans-serif" font-size="14" font-weight="900">بيتزا جهاد</text>
+</svg>
