@@ -559,6 +559,22 @@
     evaluateCheckoutZone();
   }
 
+  // نفس بيانات الطلب = نفس المعرّف، حتى لو أعاد العميل المحاولة أو حدّث الصفحة
+  function getRequestId(payload) {
+    const signature = JSON.stringify(payload);
+    let pending = null;
+    try {
+      pending = JSON.parse(localStorage.getItem('gehad_pending_order'));
+    } catch {
+      pending = null;
+    }
+    if (pending?.signature !== signature) {
+      pending = { signature, id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}` };
+      localStorage.setItem('gehad_pending_order', JSON.stringify(pending));
+    }
+    return pending.id;
+  }
+
   async function submitCheckout(evt) {
     evt.preventDefault();
     if (state.isSubmittingOrder) return;
@@ -595,9 +611,10 @@
     try {
       const data = await apiFetch('/api/orders', {
         method: 'POST',
-        body: JSON.stringify(payload),
+        body: JSON.stringify({ ...payload, requestId: getRequestId(payload) }),
       });
 
+      localStorage.removeItem('gehad_pending_order');
       state.cart = [];
       state.editingOrderId = null;
       localStorage.removeItem('gehad_cart');
