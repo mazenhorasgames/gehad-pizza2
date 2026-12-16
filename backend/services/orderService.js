@@ -192,6 +192,9 @@ function formatOrderResponse(order, nowMs = Date.now()) {
   };
 }
 
+// إعادة إرسال نفس الطلب خلال هذه المدة ترجع الطلب الأصلي بدلاً من إنشاء طلب جديد
+const DUPLICATE_WINDOW_MS = 10 * 60 * 1000;
+
 function createOrder(payload) {
   const customer = payload.customer || {};
   const customerName = String(customer.name || '').trim();
@@ -251,6 +254,18 @@ function createOrder(payload) {
   }
 
   const ordersState = readOrdersState();
+  const requestId = String(payload.requestId || '').slice(0, 100);
+  if (requestId) {
+    const existing = Object.values(ordersState.orders).find(
+      (o) =>
+        o.requestId === requestId &&
+        o.customer.phone === customerPhone &&
+        Date.now() - new Date(o.createdAt).getTime() < DUPLICATE_WINDOW_MS
+    );
+    if (existing) {
+      return { order: formatOrderResponse(existing) };
+    }
+  }
   const orderId = generateOrderId(ordersState);
   const nowIso = new Date().toISOString();
   const deliveryFee = deliveryCheck.zone.deliveryFee;
@@ -259,6 +274,7 @@ function createOrder(payload) {
 
   const order = {
     id: orderId,
+    ...(requestId ? { requestId } : {}),
     status: 'confirmed',
     statusAr: 'تم تأكيد الطلب وجاري التجهيز',
     createdAt: nowIso,
