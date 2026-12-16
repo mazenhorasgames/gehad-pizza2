@@ -195,6 +195,9 @@ function formatOrderResponse(order, nowMs = Date.now()) {
 // إعادة إرسال نفس الطلب خلال هذه المدة ترجع الطلب الأصلي بدلاً من إنشاء طلب جديد
 const DUPLICATE_WINDOW_MS = 10 * 60 * 1000;
 
+// طلب مطابق تماماً خلال دقيقة يعتبر تكراراً، حتى لو المتصفح لم يرسل requestId
+const SAME_CONTENT_WINDOW_MS = 60 * 1000;
+
 function createOrder(payload) {
   const customer = payload.customer || {};
   const customerName = String(customer.name || '').trim();
@@ -255,16 +258,28 @@ function createOrder(payload) {
 
   const ordersState = readOrdersState();
   const requestId = String(payload.requestId || '').slice(0, 100);
-  if (requestId) {
-    const existing = Object.values(ordersState.orders).find(
-      (o) =>
-        o.requestId === requestId &&
-        o.customer.phone === customerPhone &&
-        Date.now() - new Date(o.createdAt).getTime() < DUPLICATE_WINDOW_MS
-    );
-    if (existing) {
-      return { order: formatOrderResponse(existing) };
-    }
+  const fingerprint = crypto
+    .createHash('sha256')
+    .update(
+      JSON.stringify([
+        customerPhone,
+        addressText,
+        deliveryCheck.zone.id,
+        String(payload.notes || '').trim(),
+        itemsResult.items.map((l) => [l.itemId, l.size, l.quantity, l.toppings.map((t) => t.id).sort(), l.itemNotes]),
+      ])
+    )
+    .digest('hex');
+
+  const existing = Object.values(ordersState.orders).find((o) => {
+    const age = Date.now() - new Date(o.createdAt).getTime();
+    const sameRequest =
+      requestId && o.requestId === requestId && o.customer.phone === customerPhone && age < DUPLICATE_WINDOW_MS;
+    const sameContent = o.fingerprint === fingerprint && age < SAME_CONTENT_WINDOW_MS;
+    return sameRequest || sameContent;
+  });
+  if (existing) {
+    return { order: formatOrderResponse(existing) };
   }
   const orderId = generateOrderId(ordersState);
   const nowIso = new Date().toISOString();
@@ -275,6 +290,7 @@ function createOrder(payload) {
   const order = {
     id: orderId,
     ...(requestId ? { requestId } : {}),
+    fingerprint,
     status: 'confirmed',
     statusAr: 'تم تأكيد الطلب وجاري التجهيز',
     createdAt: nowIso,
